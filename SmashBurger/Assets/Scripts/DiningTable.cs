@@ -37,8 +37,7 @@ namespace SmashBurger
             game.Shape("Right table leg", transform, new Vector2(0.51f, -0.30f), new Vector2(0.11f, 0.26f), tableEdge, false, 2);
             game.Shape("White dining table", transform, Vector2.zero, new Vector2(1.48f, 0.43f), Color.white, false, 3);
             game.Shape("Table edge", transform, new Vector2(0, -0.22f), new Vector2(1.48f, 0.06f), tableEdge, false, 4);
-            game.Shape("Plate rim", transform, new Vector2(-0.42f, 0.02f), new Vector2(0.38f, 0.36f), tableEdge, true, 4);
-            game.Shape("Plate", transform, new Vector2(-0.42f, 0.02f), new Vector2(0.32f, 0.30f), Color.white, true, 5);
+            IngredientArt.BuildPlate(game, transform, new Vector2(-0.42f, 0.02f), 4);
             requestLabel = game.Label("", transform, new Vector2(0.19f, 0.02f), 0.09f, new Color32(47, 65, 71, 255));
             game.Shape("Timer track", transform, new Vector2(0, 0.48f), new Vector2(barWidth, 0.09f),
                 new Color32(47, 65, 71, 255), false, 3);
@@ -70,7 +69,7 @@ namespace SmashBurger
                 requestArt.SetActive(false);
                 Destroy(requestArt);
             }
-            requestArt = IngredientArt.Build(game, transform, next, 0.23f, true, 7);
+            requestArt = IngredientArt.Build(game, transform, next, 0.23f, 7);
             requestArt.transform.localPosition = new Vector2(-0.42f, 0.02f);
             UpdateTimerBar();
         }

@@ -1,99 +1,105 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace SmashBurger
 {
-    /// <summary>Cheap, readable ingredient icons drawn from the generated square and circle sprites.</summary>
+    /// <summary>
+    /// Ingredient icons from the Ghostpixxells pixel food pack (Assets/Resources/Food, 32px sprites at PPU 32).
+    /// The launcher's pickle stays procedural: it is a ball first and food second, and the drawn
+    /// version reads better in fast motion.
+    /// </summary>
     public static class IngredientArt
     {
-        public static GameObject Build(BurgerBreakout game, Transform parent, IngredientKind kind,
-            float diameter, bool prepared, int order)
-        {
-            GameObject root = new GameObject(IngredientInfo.Name(kind) + (prepared ? " prepared art" : " art"));
-            root.transform.SetParent(parent, false);
-            Color body = IngredientInfo.ColorFor(kind, prepared);
-            Color accent = IngredientInfo.AccentFor(kind, prepared);
-
-            switch (kind)
+        // Visible (non-transparent) content of each sprite in pixels, measured from the 32px sources.
+        // Sprites are scaled so the visible food spans the requested diameter despite canvas padding.
+        private static readonly Dictionary<IngredientKind, float> ContentPixels =
+            new Dictionary<IngredientKind, float>
             {
-                case IngredientKind.Meat:
-                    Part(game, root.transform, "Patty", Vector2.zero, Vector2.one * diameter, body, true, order);
-                    for (int i = -1; i <= 1; i++)
-                    {
-                        SpriteRenderer mark = Part(game, root.transform, "Grill mark",
-                            new Vector2(i * diameter * 0.19f, 0), new Vector2(diameter * 0.07f, diameter * 0.66f),
-                            accent, false, order + 1);
-                        mark.transform.localRotation = Quaternion.Euler(0, 0, -22);
-                    }
-                    Part(game, root.transform, "Patty shine", new Vector2(-diameter * 0.2f, diameter * 0.22f),
-                        new Vector2(diameter * 0.26f, diameter * 0.1f), new Color(1, 1, 1, prepared ? 0.12f : 0.3f), true, order + 2);
-                    break;
+                { IngredientKind.Meatball, 23f },
+                { IngredientKind.Bacon, 23f },
+                { IngredientKind.FriedEgg, 22f },
+                { IngredientKind.Salmon, 22f },
+                { IngredientKind.Bun, 23f },
+            };
 
-                case IngredientKind.Cheese:
-                    SpriteRenderer slice = Part(game, root.transform, "Cheese slice", Vector2.zero,
-                        new Vector2(diameter * 0.82f, diameter * 0.78f), body, false, order);
-                    slice.transform.localRotation = Quaternion.Euler(0, 0, -8);
-                    Hole(game, root.transform, new Vector2(-0.12f, 0.12f) * diameter, diameter * 0.11f, accent, order + 1);
-                    Hole(game, root.transform, new Vector2(0.16f, -0.06f) * diameter, diameter * 0.08f, accent, order + 1);
-                    Hole(game, root.transform, new Vector2(0.02f, -0.2f) * diameter, diameter * 0.06f, accent, order + 1);
-                    break;
+        private const float PlateVisibleDiameter = 0.36f;
+        private const float PlateContentPixels = 31f;
 
-                case IngredientKind.Lettuce:
-                    for (int i = 0; i < 8; i++)
-                    {
-                        float angle = i * Mathf.PI * 2f / 8f;
-                        Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * diameter * 0.31f;
-                        Part(game, root.transform, "Leaf", offset, Vector2.one * diameter * 0.34f,
-                            i % 2 == 0 ? body : accent, true, order);
-                    }
-                    Part(game, root.transform, "Lettuce core", Vector2.zero, Vector2.one * diameter * 0.68f, body, true, order + 1);
-                    Part(game, root.transform, "Lettuce vein", new Vector2(0, diameter * 0.08f),
-                        new Vector2(diameter * 0.44f, diameter * 0.08f), new Color(1, 1, 1, 0.22f), true, order + 2);
-                    break;
+        private static readonly Dictionary<IngredientKind, Sprite> sprites =
+            new Dictionary<IngredientKind, Sprite>();
 
-                case IngredientKind.Tomato:
-                    Part(game, root.transform, "Tomato slice", Vector2.zero, Vector2.one * diameter * 0.96f, body, true, order);
-                    Part(game, root.transform, "Tomato flesh", Vector2.zero, Vector2.one * diameter * 0.68f, accent, true, order + 1);
-                    Part(game, root.transform, "Tomato core", Vector2.zero, Vector2.one * diameter * 0.2f,
-                        new Color(1, 0.85f, 0.62f, 0.9f), true, order + 2);
-                    for (int i = 0; i < 4; i++)
-                    {
-                        float angle = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
-                        Vector2 seedPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * diameter * 0.22f;
-                        Hole(game, root.transform, seedPosition, diameter * 0.055f, new Color(1, 0.9f, 0.68f, 0.85f), order + 2);
-                    }
-                    break;
+        public static GameObject Build(BurgerBreakout game, Transform parent, IngredientKind kind,
+            float diameter, int order)
+        {
+            GameObject root = new GameObject(IngredientInfo.Name(kind) + " art");
+            root.transform.SetParent(parent, false);
 
-                case IngredientKind.Onion:
-                    Part(game, root.transform, "Onion ring", Vector2.zero, Vector2.one * diameter * 0.96f, body, true, order);
-                    Part(game, root.transform, "Onion layer", Vector2.zero, Vector2.one * diameter * 0.72f, accent, true, order + 1);
-                    Part(game, root.transform, "Onion core", Vector2.zero, Vector2.one * diameter * 0.52f, body, true, order + 2);
-                    Part(game, root.transform, "Onion center", Vector2.zero, Vector2.one * diameter * 0.22f, accent, true, order + 3);
-                    break;
-
-                default:
-                    Part(game, root.transform, "Pickle", Vector2.zero, Vector2.one * diameter * 0.96f, body, true, order);
-                    for (int i = 0; i < 5; i++)
-                    {
-                        float angle = i * Mathf.PI * 2f / 5f + 0.35f;
-                        Vector2 bump = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * diameter * 0.29f;
-                        Hole(game, root.transform, bump, diameter * 0.17f, accent, order + 1);
-                    }
-                    Part(game, root.transform, "Pickle shine", new Vector2(-diameter * 0.14f, diameter * 0.16f),
-                        new Vector2(diameter * 0.22f, diameter * 0.1f), new Color(1, 1, 1, 0.3f), true, order + 2);
-                    break;
+            if (kind == IngredientKind.Pickle)
+            {
+                BuildDrawnPickle(game, root.transform, diameter, order);
+                return root;
             }
+
+            Stamp(game, root.transform, "Sprite", FoodSprite(kind), Vector2.zero, diameter, ContentPixels[kind], order);
             return root;
         }
 
-        private static SpriteRenderer Part(BurgerBreakout game, Transform parent, string name, Vector2 position,
-            Vector2 size, Color color, bool round, int order)
+        /// <summary>Places one sprite sized so its visible content spans visibleDiameter world units.</summary>
+        public static GameObject Stamp(BurgerBreakout game, Transform parent, string label, Sprite sprite,
+            Vector2 position, float visibleDiameter, float contentPixels, int order)
         {
-            return game.Shape(name, parent, position, size, color, round, order);
+            if (sprite == null) return null;
+            GameObject item = new GameObject(label);
+            item.transform.SetParent(parent, false);
+            item.transform.localPosition = position;
+            SpriteRenderer image = item.AddComponent<SpriteRenderer>();
+            image.sprite = sprite;
+            image.sharedMaterial = game.SpriteMaterial;
+            image.sortingOrder = order;
+            // PPU is 32, so a 32px sprite is one world unit at scale 1; scale up to cancel canvas padding.
+            image.transform.localScale = Vector3.one * (visibleDiameter * 32f / contentPixels);
+            return item;
         }
 
-        private static void Hole(BurgerBreakout game, Transform parent, Vector2 position, float size, Color color, int order)
+        public static GameObject BuildPlate(BurgerBreakout game, Transform parent, Vector2 position, int order)
         {
-            Part(game, parent, "Detail", position, Vector2.one * size, color, true, order);
+            return Stamp(game, parent, "Plate", PlateSprite(), position, PlateVisibleDiameter, PlateContentPixels, order);
+        }
+
+        public static Sprite PlateSprite()
+        {
+            return Load("Plate");
+        }
+
+        public static Sprite FoodSprite(IngredientKind kind)
+        {
+            if (kind == IngredientKind.Pickle) return null;
+            if (sprites.TryGetValue(kind, out Sprite cached)) return cached;
+            Sprite sprite = Load(kind.ToString());
+            sprites[kind] = sprite;
+            return sprite;
+        }
+
+        private static Sprite Load(string name)
+        {
+            Sprite sprite = Resources.Load<Sprite>("Food/" + name);
+            if (sprite == null) Debug.LogWarning("IngredientArt: missing sprite Resources/Food/" + name + ".png");
+            return sprite;
+        }
+
+        private static void BuildDrawnPickle(BurgerBreakout game, Transform parent, float diameter, int order)
+        {
+            Color body = new Color32(109, 190, 69, 255);
+            Color bump = new Color32(160, 220, 110, 255);
+            game.Shape("Pickle", parent, Vector2.zero, Vector2.one * diameter * 0.96f, body, true, order);
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 5f + 0.35f;
+                Vector2 bumpPosition = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * diameter * 0.29f;
+                game.Shape("Detail", parent, bumpPosition, Vector2.one * diameter * 0.17f, bump, true, order + 1);
+            }
+            game.Shape("Pickle shine", parent, new Vector2(-diameter * 0.14f, diameter * 0.16f),
+                new Vector2(diameter * 0.22f, diameter * 0.1f), new Color(1f, 1f, 1f, 0.3f), true, order + 2);
         }
     }
 }

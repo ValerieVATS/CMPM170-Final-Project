@@ -23,8 +23,8 @@ namespace SmashBurger.Tests
             try
             {
                 ScoringSystem scoring = host.AddComponent<ScoringSystem>();
-                scoring.PlaceOrder(IngredientKind.Meat, 0f, 10f);
-                DeliveryResult result = scoring.Deliver(IngredientKind.Meat, 0f);
+                scoring.PlaceOrder(IngredientKind.Meatball, 0f, 10f);
+                DeliveryResult result = scoring.Deliver(IngredientKind.Meatball, 0f);
                 Assert.That(result.Scored, Is.True);
                 Assert.That(result.Correct, Is.True);
                 Assert.That(result.Freshness, Is.EqualTo(1f).Within(0.0001f));
@@ -46,8 +46,8 @@ namespace SmashBurger.Tests
             try
             {
                 ScoringSystem scoring = host.AddComponent<ScoringSystem>();
-                scoring.PlaceOrder(IngredientKind.Cheese, 0f, 10f);
-                DeliveryResult result = scoring.Deliver(IngredientKind.Cheese, 5f);
+                scoring.PlaceOrder(IngredientKind.Bacon, 0f, 10f);
+                DeliveryResult result = scoring.Deliver(IngredientKind.Bacon, 5f);
                 Assert.That(result.Correct, Is.True);
                 Assert.That(result.Points, Is.EqualTo(ScoringSystem.BaseOrderPoints + ScoringSystem.MaxTimelinessBonus / 2));
                 Assert.That(scoring.finalScore, Is.EqualTo(result.Points));
@@ -65,11 +65,11 @@ namespace SmashBurger.Tests
             try
             {
                 ScoringSystem scoring = host.AddComponent<ScoringSystem>();
-                scoring.PlaceOrder(IngredientKind.Meat, 0f, 10f);
-                DeliveryResult result = scoring.Deliver(IngredientKind.Cheese, 1f);
+                scoring.PlaceOrder(IngredientKind.Meatball, 0f, 10f);
+                DeliveryResult result = scoring.Deliver(IngredientKind.Bacon, 1f);
                 Assert.That(result.Scored, Is.True);
                 Assert.That(result.Correct, Is.False);
-                Assert.That(result.Requested, Is.EqualTo(IngredientKind.Meat));
+                Assert.That(result.Requested, Is.EqualTo(IngredientKind.Meatball));
                 Assert.That(result.Points, Is.Zero);
                 Assert.That(scoring.finalScore, Is.Zero);
                 Assert.That(scoring.ActiveOrders.Count, Is.EqualTo(1));
@@ -88,22 +88,22 @@ namespace SmashBurger.Tests
             try
             {
                 ScoringSystem scoring = host.AddComponent<ScoringSystem>();
-                Order order = scoring.PlaceOrder(IngredientKind.Meat);
+                Order order = scoring.PlaceOrder(IngredientKind.Meatball);
                 Assert.That(order.Patience, Is.EqualTo(60f));
                 for (int i = 0; i < 5; i++)
                 {
-                    DeliveryResult wrong = scoring.DeliverOrder(order, IngredientKind.Cheese, order.PlacedAt + 1f);
+                    DeliveryResult wrong = scoring.DeliverOrder(order, IngredientKind.Bacon, order.PlacedAt + 1f);
                     Assert.That(wrong.Points, Is.Zero);
                 }
                 Assert.That(scoring.finalScore, Is.Zero);
 
-                DeliveryResult correct = scoring.DeliverOrder(order, IngredientKind.Meat, order.PlacedAt + 1f);
+                DeliveryResult correct = scoring.DeliverOrder(order, IngredientKind.Meatball, order.PlacedAt + 1f);
                 Assert.That(correct.Correct, Is.True);
                 Assert.That(scoring.finalScore, Is.EqualTo(correct.Points));
 
-                Order next = scoring.PlaceOrder(IngredientKind.Cheese);
+                Order next = scoring.PlaceOrder(IngredientKind.Bacon);
                 for (int i = 0; i < 5; i++)
-                    scoring.DeliverOrder(next, IngredientKind.Meat, next.PlacedAt + 1f);
+                    scoring.DeliverOrder(next, IngredientKind.Meatball, next.PlacedAt + 1f);
                 Assert.That(scoring.finalScore, Is.EqualTo(correct.Points));
                 Assert.That(scoring.MistakeCount, Is.EqualTo(10));
                 scoring.ResetScore();
@@ -122,7 +122,7 @@ namespace SmashBurger.Tests
             try
             {
                 ScoringSystem scoring = host.AddComponent<ScoringSystem>();
-                DeliveryResult result = scoring.Deliver(IngredientKind.Tomato, 1f);
+                DeliveryResult result = scoring.Deliver(IngredientKind.Salmon, 1f);
                 Assert.That(result.Scored, Is.False);
                 Assert.That(scoring.finalScore, Is.Zero);
             }
@@ -139,11 +139,11 @@ namespace SmashBurger.Tests
             try
             {
                 ScoringSystem scoring = host.AddComponent<ScoringSystem>();
-                Order first = scoring.PlaceOrder(IngredientKind.Meat, 0f, 10f);
-                Order second = scoring.PlaceOrder(IngredientKind.Meat, 0f, 10f);
+                Order first = scoring.PlaceOrder(IngredientKind.Meatball, 0f, 10f);
+                Order second = scoring.PlaceOrder(IngredientKind.Meatball, 0f, 10f);
                 Assert.That(first.id, Is.Not.EqualTo(second.id));
 
-                DeliveryResult result = scoring.DeliverOrder(second, IngredientKind.Meat, 5f);
+                DeliveryResult result = scoring.DeliverOrder(second, IngredientKind.Meatball, 5f);
                 Assert.That(result.Correct, Is.True);
                 Assert.That(result.Points, Is.EqualTo(150));
                 Assert.That(scoring.ActiveOrders.Count, Is.EqualTo(1));
@@ -164,20 +164,20 @@ namespace SmashBurger.Tests
             try
             {
                 ScoringSystem scoring = host.AddComponent<ScoringSystem>();
-                Order meat = scoring.PlaceOrder(IngredientKind.Meat, 0f, 10f);
-                Order cheese = scoring.PlaceOrder(IngredientKind.Cheese, 0f, 20f);
+                Order meatball = scoring.PlaceOrder(IngredientKind.Meatball, 0f, 10f);
+                Order bacon = scoring.PlaceOrder(IngredientKind.Bacon, 0f, 20f);
 
-                DeliveryResult wrong = scoring.DeliverOrder(meat, IngredientKind.Cheese, 1f);
+                DeliveryResult wrong = scoring.DeliverOrder(meatball, IngredientKind.Bacon, 1f);
                 Assert.That(wrong.Correct, Is.False);
                 Assert.That(wrong.Points, Is.Zero);
                 Assert.That(scoring.ActiveOrders.Count, Is.EqualTo(2));
                 Assert.That(scoring.MistakeCount, Is.EqualTo(1));
 
-                DeliveryResult late = scoring.DeliverOrder(meat, IngredientKind.Meat, 10f);
+                DeliveryResult late = scoring.DeliverOrder(meatball, IngredientKind.Meatball, 10f);
                 Assert.That(late.Scored, Is.False);
                 Assert.That(scoring.finalScore, Is.Zero);
                 Assert.That(scoring.DeliveredCount, Is.Zero);
-                Assert.That(scoring.ActiveOrders[1].id, Is.EqualTo(cheese.id));
+                Assert.That(scoring.ActiveOrders[1].id, Is.EqualTo(bacon.id));
             }
             finally
             {

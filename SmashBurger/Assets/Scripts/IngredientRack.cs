@@ -11,11 +11,11 @@ namespace SmashBurger
         private Collider2D hitbox;
         public bool IsStocked => hitbox != null && hitbox.enabled;
 
-        public void Initialize(BurgerBreakout owner, IngredientKind ingredient = IngredientKind.Meat)
+        public void Initialize(BurgerBreakout owner, IngredientKind ingredient = IngredientKind.Meatball)
         {
             game = owner;
             Ingredient = ingredient;
-            art = IngredientArt.Build(game, transform, ingredient, 0.62f, false, 3);
+            art = IngredientArt.Build(game, transform, ingredient, 0.62f, 3);
             gameObject.name = "Ingredient rack (" + IngredientInfo.Name(ingredient) + ")";
             hitbox = gameObject.AddComponent<CircleCollider2D>();
             ((CircleCollider2D)hitbox).radius = 0.34f;

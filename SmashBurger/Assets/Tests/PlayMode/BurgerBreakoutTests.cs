@@ -215,18 +215,18 @@ namespace SmashBurger.Tests
             IngredientRack[] racks = Object.FindObjectsByType<IngredientRack>(FindObjectsSortMode.None);
             IngredientKind[] kinds = racks.Select(rack => rack.Ingredient).Distinct().ToArray();
             Assert.That(kinds.Length, Is.EqualTo(5), "The shelf should show every burger ingredient.");
-            Assert.That(kinds, Does.Contain(IngredientKind.Meat));
-            Assert.That(kinds, Does.Contain(IngredientKind.Cheese));
-            Assert.That(kinds, Does.Contain(IngredientKind.Lettuce));
-            Assert.That(kinds, Does.Contain(IngredientKind.Tomato));
-            Assert.That(kinds, Does.Contain(IngredientKind.Onion));
+            Assert.That(kinds, Does.Contain(IngredientKind.Meatball));
+            Assert.That(kinds, Does.Contain(IngredientKind.Bacon));
+            Assert.That(kinds, Does.Contain(IngredientKind.FriedEgg));
+            Assert.That(kinds, Does.Contain(IngredientKind.Salmon));
+            Assert.That(kinds, Does.Contain(IngredientKind.Bun));
 
-            IngredientRack cheese = racks.First(rack => rack.Ingredient == IngredientKind.Cheese);
-            Assert.That(cheese.TryKnockDown(), Is.True);
+            IngredientRack bacon = racks.First(rack => rack.Ingredient == IngredientKind.Bacon);
+            Assert.That(bacon.TryKnockDown(), Is.True);
             BreakoutBall dropped = Object.FindObjectsByType<BreakoutBall>(FindObjectsSortMode.None)
                 .First(ball => ball.State == FoodState.Raw);
-            Assert.That(dropped.Ingredient, Is.EqualTo(IngredientKind.Cheese));
-            Assert.That(dropped.Source, Is.EqualTo(cheese));
+            Assert.That(dropped.Ingredient, Is.EqualTo(IngredientKind.Bacon));
+            Assert.That(dropped.Source, Is.EqualTo(bacon));
         }
 
         [UnityTest]
@@ -248,15 +248,15 @@ namespace SmashBurger.Tests
         [UnityTest]
         public IEnumerator EmptySideLanesDoNotCookButPaddleDoes()
         {
-            BreakoutBall left = game.SpawnBall(FoodState.Raw, new Vector2(-6.5f, 0.25f), null, IngredientKind.Tomato);
-            BreakoutBall right = game.SpawnBall(FoodState.Raw, new Vector2(6.5f, 0.25f), null, IngredientKind.Cheese);
+            BreakoutBall left = game.SpawnBall(FoodState.Raw, new Vector2(-6.5f, 0.25f), null, IngredientKind.Salmon);
+            BreakoutBall right = game.SpawnBall(FoodState.Raw, new Vector2(6.5f, 0.25f), null, IngredientKind.Bacon);
             left.Launch(Vector2.left);
             right.Launch(Vector2.right);
             yield return Steps(15);
             Assert.That(left.State, Is.EqualTo(FoodState.Raw));
             Assert.That(right.State, Is.EqualTo(FoodState.Raw));
-            Assert.That(left.Ingredient, Is.EqualTo(IngredientKind.Tomato));
-            Assert.That(right.Ingredient, Is.EqualTo(IngredientKind.Cheese));
+            Assert.That(left.Ingredient, Is.EqualTo(IngredientKind.Salmon));
+            Assert.That(right.Ingredient, Is.EqualTo(IngredientKind.Bacon));
             game.HitPaddle(left);
             Assert.That(left.State, Is.EqualTo(FoodState.Cooked));
             Assert.That(left.hasPaddleBounceSinceCooking, Is.True);
@@ -310,7 +310,7 @@ namespace SmashBurger.Tests
             DiningTable table = Object.FindFirstObjectByType<DiningTable>();
             IngredientKind requested = table.requestedIngredient;
             int orderId = table.currentOrder.id;
-            IngredientKind wrong = requested == IngredientKind.Meat ? IngredientKind.Cheese : IngredientKind.Meat;
+            IngredientKind wrong = requested == IngredientKind.Meatball ? IngredientKind.Bacon : IngredientKind.Meatball;
             IngredientRack rack = Object.FindObjectsByType<IngredientRack>(FindObjectsSortMode.None)
                 .First(item => item.Ingredient == wrong);
             Assert.That(rack.TryKnockDown(), Is.True);
@@ -337,7 +337,7 @@ namespace SmashBurger.Tests
             DiningTable table = Object.FindObjectsByType<DiningTable>(FindObjectsSortMode.None)
                 .First(item => item.transform.position.y > 4);
             IngredientKind requested = table.requestedIngredient;
-            IngredientKind wrong = requested == IngredientKind.Meat ? IngredientKind.Cheese : IngredientKind.Meat;
+            IngredientKind wrong = requested == IngredientKind.Meatball ? IngredientKind.Bacon : IngredientKind.Meatball;
             int orderId = table.currentOrder.id;
             float side = Mathf.Sign(table.transform.position.x);
             BreakoutBall ingredient = game.SpawnBall(FoodState.Cooked,
@@ -422,8 +422,8 @@ namespace SmashBurger.Tests
             Assert.That(table.TryDeliver(correct), Is.True);
             int earned = game.finalScore;
 
-            IngredientKind wrong = table.requestedIngredient == IngredientKind.Meat
-                ? IngredientKind.Cheese : IngredientKind.Meat;
+            IngredientKind wrong = table.requestedIngredient == IngredientKind.Meatball
+                ? IngredientKind.Bacon : IngredientKind.Meatball;
             BreakoutBall incorrect = game.SpawnBall(FoodState.Cooked, new Vector2(0, -2), null, wrong);
             game.HitPaddle(incorrect);
             Assert.That(table.TryDeliver(incorrect), Is.False);
@@ -470,14 +470,14 @@ namespace SmashBurger.Tests
         public IEnumerator PaddleEdgeCooksAndRedirectsIngredient()
         {
             BreakoutBall ingredient = game.SpawnBall(FoodState.Raw,
-                game.PaddlePosition + new Vector2(0.8f, 1.2f), null, IngredientKind.Lettuce);
+                game.PaddlePosition + new Vector2(0.8f, 1.2f), null, IngredientKind.FriedEgg);
             ingredient.Launch(Vector2.down);
             yield return Steps(10);
             Assert.That(ingredient.Body.linearVelocity.x, Is.GreaterThan(2));
             Assert.That(ingredient.Body.linearVelocity.y, Is.GreaterThan(0));
             Assert.That(ingredient.State, Is.EqualTo(FoodState.Cooked));
             Assert.That(ingredient.hasPaddleBounceSinceCooking, Is.True);
-            Assert.That(ingredient.Ingredient, Is.EqualTo(IngredientKind.Lettuce));
+            Assert.That(ingredient.Ingredient, Is.EqualTo(IngredientKind.FriedEgg));
         }
 
         [UnityTest]
@@ -508,7 +508,7 @@ namespace SmashBurger.Tests
             Assert.That(catchInput, Is.Not.Null);
             catchInput.SetValue(game, true);
             BreakoutBall ingredient = game.SpawnBall(FoodState.Raw,
-                game.PaddlePosition + Vector2.up * 0.5f, null, IngredientKind.Onion);
+                game.PaddlePosition + Vector2.up * 0.5f, null, IngredientKind.Bun);
             game.HitPaddle(ingredient);
             Assert.That(game.CaughtIngredient, Is.EqualTo(ingredient));
             Assert.That(ingredient.IsHeld, Is.True);

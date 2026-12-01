@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace SmashBurger
 {
-    /// <summary>A self-contained, timed serving game. All artwork is generated at runtime.</summary>
+    /// <summary>A self-contained, timed serving game. Artwork is generated at runtime except the pixel food sprites (Assets/Resources/Food).</summary>
     public sealed class BurgerBreakout : MonoBehaviour
     {
         public const float DrainY = -5.65f;
@@ -248,7 +248,7 @@ namespace SmashBurger
         public float SpeedFor(FoodState state) => state == FoodState.Knockdown ? launcherSpeed : ingredientSpeed;
 
         public BreakoutBall SpawnBall(FoodState state, Vector2 position, IngredientRack source = null,
-            IngredientKind ingredient = IngredientKind.Meat)
+            IngredientKind ingredient = IngredientKind.Meatball)
         {
             GameObject item = new GameObject(state + " ball");
             item.transform.SetParent(world, false);

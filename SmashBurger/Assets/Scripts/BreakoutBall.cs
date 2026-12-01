@@ -24,7 +24,7 @@ namespace SmashBurger
         private bool retiring;
 
         public void Initialize(BurgerBreakout owner, FoodState state, IngredientRack source = null,
-            IngredientKind ingredient = IngredientKind.Meat)
+            IngredientKind ingredient = IngredientKind.Meatball)
         {
             game = owner;
             State = state;
@@ -61,12 +61,8 @@ namespace SmashBurger
             trail.endColor = new Color(color.r, color.g, color.b, 0);
             gameObject.name = IngredientInfo.Name(Ingredient) + " (" + State + ")";
 
-            if (art != null)
-            {
-                art.SetActive(false);
-                Destroy(art);
-            }
-            art = IngredientArt.Build(game, transform, Ingredient, Radius * 2f, prepared, 10);
+            // The sprite itself never changes between raw and cooked; ring, trail and HUD carry the state.
+            if (art == null) art = IngredientArt.Build(game, transform, Ingredient, Radius * 2f, 10);
         }
 
         public void Hold()
