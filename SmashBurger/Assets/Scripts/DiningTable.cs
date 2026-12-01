@@ -21,11 +21,14 @@ namespace SmashBurger
         public float remainingTime => Mathf.Max(0, orderDuration - (Time.time - orderStartedAt));
 
         private BurgerBreakout game;
+        private SpriteRenderer tableTop;
         private SpriteRenderer timerFill;
         private TextMesh requestLabel;
         private GameObject requestArt;
         private float orderStartedAt;
         private bool hasOrder;
+        private float flash;
+        private Color flashColor = Color.white;
 
         public void Initialize(BurgerBreakout owner, float duration)
         {
@@ -35,14 +38,14 @@ namespace SmashBurger
             Color tableEdge = new Color32(174, 183, 178, 255);
             game.Shape("Left table leg", transform, new Vector2(-0.51f, -0.30f), new Vector2(0.11f, 0.26f), tableEdge, false, 2);
             game.Shape("Right table leg", transform, new Vector2(0.51f, -0.30f), new Vector2(0.11f, 0.26f), tableEdge, false, 2);
-            game.Shape("White dining table", transform, Vector2.zero, new Vector2(1.48f, 0.43f), Color.white, false, 3);
+            tableTop = game.Shape("White dining table", transform, Vector2.zero, new Vector2(1.48f, 0.43f), Color.white, false, 3);
+            // The steel edge strip doubles as the order-timer track.
             game.Shape("Table edge", transform, new Vector2(0, -0.22f), new Vector2(1.48f, 0.06f), tableEdge, false, 4);
-            IngredientArt.BuildPlate(game, transform, new Vector2(-0.42f, 0.02f), 4);
-            requestLabel = game.Label("", transform, new Vector2(0.19f, 0.02f), 0.09f, new Color32(47, 65, 71, 255));
-            game.Shape("Timer track", transform, new Vector2(0, 0.48f), new Vector2(barWidth, 0.09f),
-                new Color32(47, 65, 71, 255), false, 3);
-            timerFill = game.Shape("Green order timer", transform, new Vector2(0, 0.48f),
-                new Vector2(barWidth, 0.09f), BurgerBreakout.Green, false, 4);
+            timerFill = game.Shape("Green order timer", transform, new Vector2(0, -0.22f),
+                new Vector2(barWidth, 0.06f), BurgerBreakout.Green, false, 5);
+            // Order display: big plated icon on the table, name sign above it in cream on the dark court.
+            IngredientArt.BuildPlate(game, transform, new Vector2(0, 0.01f), 6);
+            requestLabel = game.Label("", transform, new Vector2(0, 0.45f), 0.08f, BurgerBreakout.Cream);
 
             BoxCollider2D hitbox = GetComponent<BoxCollider2D>();
             hitbox.size = new Vector2(1.48f, 0.43f);
@@ -69,8 +72,8 @@ namespace SmashBurger
                 requestArt.SetActive(false);
                 Destroy(requestArt);
             }
-            requestArt = IngredientArt.Build(game, transform, next, 0.23f, 7);
-            requestArt.transform.localPosition = new Vector2(-0.42f, 0.02f);
+            requestArt = IngredientArt.Build(game, transform, next, 0.34f, 7);
+            requestArt.transform.localPosition = new Vector2(0, 0.01f);
             UpdateTimerBar();
         }
 
@@ -87,16 +90,33 @@ namespace SmashBurger
                 requestArt = null;
             }
             if (requestLabel != null) requestLabel.text = "WAITING";
-            timerFill.transform.localScale = new Vector3(barWidth, 0.09f, 1);
-            timerFill.transform.localPosition = new Vector2(0, 0.48f);
+            flash = 0;
+            if (tableTop != null) tableTop.color = Color.white;
+            timerFill.transform.localScale = new Vector3(barWidth, 0.06f, 1);
+            timerFill.transform.localPosition = new Vector2(0, -0.22f);
         }
 
         private void Update()
         {
+            SyncFlash();
             if (!hasOrder || !game.isPlaying) return;
             SyncOrderDuration();
             if (remainingTime <= 0) ExpireOrder();
             UpdateTimerBar();
+        }
+
+        /// <summary>Flashes the tabletop so the player can see which table reacted and why.</summary>
+        public void Flash(Color color)
+        {
+            flash = 0.5f;
+            flashColor = color;
+        }
+
+        private void SyncFlash()
+        {
+            if (tableTop == null) return;
+            flash = Mathf.Max(0, flash - Time.deltaTime);
+            tableTop.color = flash > 0 ? Color.Lerp(Color.white, flashColor, flash * 2f) : Color.white;
         }
 
         private void SyncOrderDuration()
@@ -110,8 +130,8 @@ namespace SmashBurger
         private void UpdateTimerBar()
         {
             float width = barWidth * Mathf.Clamp01(remainingTime / orderDuration);
-            timerFill.transform.localScale = new Vector3(width, 0.09f, 1);
-            timerFill.transform.localPosition = new Vector2((width - barWidth) * 0.5f, 0.48f);
+            timerFill.transform.localScale = new Vector3(width, 0.06f, 1);
+            timerFill.transform.localPosition = new Vector2((width - barWidth) * 0.5f, -0.22f);
         }
 
         private void ExpireOrder()
@@ -134,6 +154,7 @@ namespace SmashBurger
             if (ball.State != FoodState.Cooked)
             {
                 game.Feedback("STILL RAW — bounce it off the paddle to cook", BurgerBreakout.RawRed);
+                Flash(BurgerBreakout.RawRed);
                 return false;
             }
             if (!ball.hasPaddleBounceSinceCooking)
@@ -145,8 +166,11 @@ namespace SmashBurger
             {
                 DeliveryResult wrong = game.Scoring.DeliverOrder(currentOrder, ball.Ingredient);
                 if (wrong.Scored)
+                {
                     game.Feedback("WRONG ORDER — this table wants " + IngredientInfo.Name(requestedIngredient).ToUpperInvariant(),
                         BurgerBreakout.RawRed);
+                    Flash(BurgerBreakout.RawRed);
+                }
                 return false;
             }
 
@@ -154,6 +178,7 @@ namespace SmashBurger
             if (!result.Scored || !result.Correct) return false;
             game.Feedback("SERVED " + IngredientInfo.Name(ball.Ingredient).ToUpperInvariant()
                 + "  +" + result.Points, BurgerBreakout.Green);
+            Flash(BurgerBreakout.Green);
             ball.Retire();
             ResetOrder();
             return true;

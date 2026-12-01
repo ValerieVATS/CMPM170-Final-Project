@@ -22,7 +22,7 @@ namespace SmashBurger
                 { IngredientKind.Bun, 23f },
             };
 
-        private const float PlateVisibleDiameter = 0.36f;
+        private const float PlateVisibleDiameter = 0.46f;
         private const float PlateContentPixels = 31f;
 
         private static readonly Dictionary<IngredientKind, Sprite> sprites =
