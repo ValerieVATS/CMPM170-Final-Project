@@ -12,7 +12,11 @@ namespace SmashBurger
         public Rigidbody2D Body { get; private set; }
         public IngredientRack Source { get; private set; }
         public bool IsHeld { get; private set; }
-        public bool hasPaddleBounceSinceCooking { get; private set; }
+
+        /// <summary>Whether this ball already produced its table rejection (raw warning or wrong-dish
+        /// mistake) since the last paddle touch. Trapped balls therefore complain once, not every bounce.</summary>
+        public bool complainedSincePaddle { get; internal set; }
+
         public float Radius => State == FoodState.Knockdown ? 0.19f : 0.29f;
 
         private BurgerBreakout game;
@@ -21,6 +25,7 @@ namespace SmashBurger
         private SpriteRenderer ring;
         private TrailRenderer trail;
         private float lastPaddleHit = -1f;
+        private float steepTime;
         private bool retiring;
 
         public void Initialize(BurgerBreakout owner, FoodState state, IngredientRack source = null,
@@ -93,15 +98,9 @@ namespace SmashBurger
         {
             if (State != FoodState.Raw || retiring || IsHeld) return;
             State = FoodState.Cooked;
-            hasPaddleBounceSinceCooking = false;
             Paint();
-            game.Feedback(IngredientInfo.Label(Ingredient, true) + " — aim for the matching table",
+            game.Feedback(IngredientInfo.Label(Ingredient, true) + " - aim for the matching table",
                 IngredientInfo.ColorFor(Ingredient, true));
-        }
-
-        public void MarkPaddleBounce()
-        {
-            if (State == FoodState.Cooked) hasPaddleBounceSinceCooking = true;
         }
 
         private void FixedUpdate()
@@ -118,6 +117,17 @@ namespace SmashBurger
             // Prevent endless near-horizontal rallies; keep food and the launcher predictable.
             if (Mathf.Abs(direction.y) < 0.22f)
                 direction = new Vector2(direction.x, direction.y < 0 ? -0.22f : 0.22f).normalized;
+            // A food ball can wedge into the gap between stacked tables and bounce vertically
+            // forever, out of the paddle's reach. After three seconds of that, walk it home.
+            if (Mathf.Abs(Body.position.x) > 6.9f && Body.position.y > -2.4f && Mathf.Abs(direction.x) < 0.12f)
+                steepTime += Time.fixedDeltaTime;
+            else
+                steepTime = 0f;
+            if (steepTime > 3f)
+            {
+                steepTime = 0f;
+                direction = new Vector2(Body.position.x > 0 ? -0.45f : 0.45f, direction.y).normalized;
+            }
             Body.linearVelocity = direction * game.SpeedFor(State);
         }
 

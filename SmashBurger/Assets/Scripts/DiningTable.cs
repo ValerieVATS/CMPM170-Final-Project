@@ -153,23 +153,26 @@ namespace SmashBurger
             }
             if (ball.State != FoodState.Cooked)
             {
-                game.Feedback("STILL RAW — bounce it off the paddle to cook", BurgerBreakout.RawRed);
-                Flash(BurgerBreakout.RawRed);
-                return false;
-            }
-            if (!ball.hasPaddleBounceSinceCooking)
-            {
-                game.Feedback("Bounce cooked food off the paddle before serving", BurgerBreakout.Cream);
+                if (!ball.complainedSincePaddle)
+                {
+                    ball.complainedSincePaddle = true;
+                    game.Feedback("STILL RAW - bounce it off the paddle to cook", BurgerBreakout.RawRed);
+                    Flash(BurgerBreakout.RawRed);
+                }
                 return false;
             }
             if (ball.Ingredient != requestedIngredient)
             {
-                DeliveryResult wrong = game.Scoring.DeliverOrder(currentOrder, ball.Ingredient);
-                if (wrong.Scored)
+                if (!ball.complainedSincePaddle)
                 {
-                    game.Feedback("WRONG ORDER — this table wants " + IngredientInfo.Name(requestedIngredient).ToUpperInvariant(),
-                        BurgerBreakout.RawRed);
-                    Flash(BurgerBreakout.RawRed);
+                    ball.complainedSincePaddle = true;
+                    DeliveryResult wrong = game.Scoring.DeliverOrder(currentOrder, ball.Ingredient);
+                    if (wrong.Scored)
+                    {
+                        game.Feedback("WRONG ORDER - this table wants " + IngredientInfo.Name(requestedIngredient).ToUpperInvariant(),
+                            BurgerBreakout.RawRed);
+                        Flash(BurgerBreakout.RawRed);
+                    }
                 }
                 return false;
             }

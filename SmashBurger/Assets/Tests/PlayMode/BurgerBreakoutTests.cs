@@ -47,7 +47,7 @@ namespace SmashBurger.Tests
             Assert.That(game.isIntro, Is.True);
             Assert.That(game.isPlaying, Is.False);
             Assert.That(game.isGameOver, Is.False);
-            Assert.That(game.matchTimeRemaining, Is.EqualTo(600f));
+            Assert.That(game.matchTimeRemaining, Is.EqualTo(180f));
             Assert.That(game.finalScore, Is.Zero);
             Assert.That(game.failedOrders, Is.Zero);
             Assert.That(game.Scoring.ActiveOrders, Is.Empty);
@@ -59,16 +59,16 @@ namespace SmashBurger.Tests
 
             yield return new WaitForSeconds(0.12f);
             Assert.That(game.isIntro, Is.True);
-            Assert.That(game.matchTimeRemaining, Is.EqualTo(600f), "The match clock must stay frozen on the title screen.");
+            Assert.That(game.matchTimeRemaining, Is.EqualTo(180f), "The match clock must stay frozen on the title screen.");
             Assert.That(game.Scoring.ActiveOrders, Is.Empty);
 
             game.StartGame();
             Assert.That(game.isPlaying, Is.True, "Space, Enter or a click should start the match.");
-            Assert.That(game.matchTimeRemaining, Is.EqualTo(600f));
+            Assert.That(game.matchTimeRemaining, Is.EqualTo(180f));
             Assert.That(game.Scoring.ActiveOrders.Count, Is.EqualTo(8));
             yield return new WaitForSeconds(0.12f);
-            Assert.That(game.matchTimeRemaining, Is.LessThan(600f));
-            Assert.That(game.matchTimeRemaining, Is.GreaterThan(599f));
+            Assert.That(game.matchTimeRemaining, Is.LessThan(180f));
+            Assert.That(game.matchTimeRemaining, Is.GreaterThan(179f));
         }
 
         [Test]
@@ -137,7 +137,7 @@ namespace SmashBurger.Tests
                 Assert.That(game.isPlaying, Is.True);
                 Assert.That(game.Phase, Is.EqualTo(BurgerBreakout.GamePhase.Playing));
                 Assert.That(Time.timeScale, Is.EqualTo(0.5f));
-                Assert.That(game.matchTimeRemaining, Is.EqualTo(600f));
+                Assert.That(game.matchTimeRemaining, Is.EqualTo(180f));
                 Assert.That(game.finalScore, Is.Zero);
                 Assert.That(game.Scoring.ActiveOrders.Count, Is.EqualTo(8));
                 Assert.That(table.currentOrder.id, Is.Not.EqualTo(orderId));
@@ -200,8 +200,8 @@ namespace SmashBurger.Tests
             }
             Assert.That(game.finalScore, Is.Zero);
             Assert.That(game.failedOrders, Is.Zero);
-            Assert.That(game.matchTimeRemaining, Is.InRange(599f, 600f));
-            Assert.That(BurgerBreakout.FormatCountdown(game.matchTimeRemaining), Is.EqualTo("10:00"));
+            Assert.That(game.matchTimeRemaining, Is.InRange(179f, 180f));
+            Assert.That(BurgerBreakout.FormatCountdown(game.matchTimeRemaining), Is.EqualTo("3:00"));
             Assert.That(game.isGameOver, Is.False);
             Assert.That(game.LauncherBall.State, Is.EqualTo(FoodState.Knockdown));
             Assert.That(game.LauncherBall.Ingredient, Is.EqualTo(IngredientKind.Pickle));
@@ -259,7 +259,6 @@ namespace SmashBurger.Tests
             Assert.That(right.Ingredient, Is.EqualTo(IngredientKind.Bacon));
             game.HitPaddle(left);
             Assert.That(left.State, Is.EqualTo(FoodState.Cooked));
-            Assert.That(left.hasPaddleBounceSinceCooking, Is.True);
             Assert.That(left.Body.linearVelocity.y, Is.GreaterThan(0));
             game.HitPaddle(game.LauncherBall);
             Assert.That(game.LauncherBall.State, Is.EqualTo(FoodState.Knockdown));
@@ -290,7 +289,6 @@ namespace SmashBurger.Tests
             int oldOrderId = table.currentOrder.id;
             game.HitPaddle(ingredient);
             Assert.That(ingredient.State, Is.EqualTo(FoodState.Cooked), "The paddle should cook raw food.");
-            Assert.That(ingredient.hasPaddleBounceSinceCooking, Is.True);
             Assert.That(table.TryDeliver(ingredient), Is.True);
             Assert.That(ingredient.gameObject.activeSelf, Is.False);
             Assert.That(rack.IsStocked, Is.True);
@@ -476,7 +474,6 @@ namespace SmashBurger.Tests
             Assert.That(ingredient.Body.linearVelocity.x, Is.GreaterThan(2));
             Assert.That(ingredient.Body.linearVelocity.y, Is.GreaterThan(0));
             Assert.That(ingredient.State, Is.EqualTo(FoodState.Cooked));
-            Assert.That(ingredient.hasPaddleBounceSinceCooking, Is.True);
             Assert.That(ingredient.Ingredient, Is.EqualTo(IngredientKind.FriedEgg));
         }
 

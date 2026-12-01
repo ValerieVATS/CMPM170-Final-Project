@@ -12,7 +12,7 @@ namespace SmashBurger
         public static readonly Color Green = new Color32(91, 230, 123, 255);
         public static readonly Color RawRed = new Color32(239, 64, 67, 255);
         public static readonly Color Gold = new Color32(246, 182, 76, 255);
-        private static readonly Color Steel = new Color32(47, 65, 71, 255);
+        private static readonly Color Wood = new Color32(104, 70, 46, 255);
 
         [Header("Aiming playtest settings")]
         [SerializeField, Min(1)] private int maxActiveIngredients = 3;
@@ -23,7 +23,7 @@ namespace SmashBurger
         [SerializeField, Min(1)] private float ingredientSpeed = 6;
         [SerializeField] private bool showAimGuide = true;
         [Header("Match timer")]
-        [SerializeField, Min(1f)] private float gameDurationSeconds = 600f;
+        [SerializeField, Min(1f)] private float gameDurationSeconds = 180f;
         [Header("Dining table orders")]
         [SerializeField, Min(0.1f)] private float tableOrderDuration = 60f;
 
@@ -71,7 +71,7 @@ namespace SmashBurger
         private float pausedTimeScale = 1f;
         private bool timePaused;
         private GUIStyle titleStyle, textStyle, smallStyle, scoreStyle;
-        private GUIStyle screenTitleStyle, screenSubtitleStyle, cardTitleStyle, bodyStyle, stepStyle;
+        private GUIStyle screenTitleStyle, cardTitleStyle, stepStyle;
         private GUIStyle controlKeyStyle, controlValueStyle, promptStyle, statLabelStyle, statValueStyle;
 
         private void Awake()
@@ -85,7 +85,7 @@ namespace SmashBurger
             view.orthographic = true;
             view.transform.position = new Vector3(0, 0, -10);
             view.clearFlags = CameraClearFlags.SolidColor;
-            view.backgroundColor = new Color32(16, 24, 29, 255);
+            view.backgroundColor = new Color32(26, 20, 17, 255);
             FitCamera();
 
             BounceMaterial = new PhysicsMaterial2D("Frictionless breakout") { friction = 0, bounciness = 1 };
@@ -165,7 +165,7 @@ namespace SmashBurger
 
         private void Wall(string name, Vector2 position, Vector2 size)
         {
-            SpriteRenderer image = Shape(name, world, position, size, Steel, false, 1);
+            SpriteRenderer image = Shape(name, world, position, size, Wood, false, 1);
             BoxCollider2D collider = image.gameObject.AddComponent<BoxCollider2D>();
             collider.sharedMaterial = BounceMaterial;
         }
@@ -174,21 +174,22 @@ namespace SmashBurger
         {
             world = new GameObject("Kitchen court (generated)").transform;
             world.SetParent(transform, false);
-            Shape("Court", world, Vector2.zero, new Vector2(17.2f, 10.8f), new Color32(24, 36, 41, 255), false, -10);
+            // Warm diner floor: a low-contrast checkerboard with thin grout lines between tiles.
+            Shape("Court", world, Vector2.zero, new Vector2(17.2f, 10.8f), new Color32(40, 30, 25, 255), false, -10);
             for (int x = -8; x <= 8; x++)
-                Shape("Tile seam", world, new Vector2(x, 0), new Vector2(0.015f, 10.8f), new Color32(31, 45, 49, 255), false, -9);
-            for (int y = -5; y <= 5; y++)
-                Shape("Tile seam", world, new Vector2(0, y), new Vector2(17.2f, 0.015f), new Color32(31, 45, 49, 255), false, -9);
+                for (int y = -5; y <= 5; y++)
+                    Shape("Floor tile", world, new Vector2(x, y), Vector2.one * 0.98f,
+                        (x + y) % 2 == 0 ? new Color32(60, 46, 38, 255) : new Color32(46, 35, 29, 255), false, -9);
             Wall("Left wall", new Vector2(-8.6f, 0), new Vector2(0.2f, 11));
             Wall("Right wall", new Vector2(8.6f, 0), new Vector2(0.2f, 11));
             Wall("Ceiling", new Vector2(0, 5.5f), new Vector2(17.4f, 0.2f));
-            Shape("Drain", world, new Vector2(0, -5.25f), new Vector2(16.8f, 0.035f), Steel);
-            Label("MISSED FOOD RETURNS TO THE RACK", world, new Vector2(0, -5.02f), 0.065f, new Color32(121, 148, 153, 255));
+            Shape("Drain", world, new Vector2(0, -5.25f), new Vector2(16.8f, 0.035f), new Color32(64, 46, 36, 255));
+            Label("MISSED FOOD RETURNS TO THE RACK", world, new Vector2(0, -5.02f), 0.065f, new Color32(176, 156, 138, 255));
 
             for (int row = 0; row < 2; row++)
             {
                 float y = 2.65f + row * 1.05f;
-                Shape("Ingredient shelf", world, new Vector2(0, y - 0.42f), new Vector2(12.4f, 0.08f), Steel);
+                Shape("Ingredient shelf", world, new Vector2(0, y - 0.42f), new Vector2(12.4f, 0.08f), Wood);
                 for (int col = 0; col < 7; col++)
                 {
                     int slot = row * 7 + col;
@@ -232,7 +233,7 @@ namespace SmashBurger
             PaddleCollider.sharedMaterial = BounceMaterial;
             Shape("Spatula handle", paddleRoot.transform, new Vector2(0, -0.31f), new Vector2(0.15f, 0.48f), Gold, false, 4);
             for (int i = -2; i <= 2; i++)
-                Shape("Paddle slots", paddleRoot.transform, new Vector2(i * paddleWidth * 0.15f, 0), new Vector2(0.045f, 0.12f), Steel, false, 6);
+                Shape("Paddle slots", paddleRoot.transform, new Vector2(i * paddleWidth * 0.15f, 0), new Vector2(0.045f, 0.12f), new Color32(64, 46, 36, 255), false, 6);
 
             GameObject guideObject = new GameObject("Aim guide");
             guideObject.transform.SetParent(world, false);
@@ -369,14 +370,14 @@ namespace SmashBurger
 
         public void HitPaddle(BreakoutBall ball)
         {
+            ball.complainedSincePaddle = false; // a paddle touch re-arms the ball's serving and feedback
             if (ball.State == FoodState.Raw) ball.Cook();
-            if (ball.State == FoodState.Cooked) ball.MarkPaddleBounce();
             if (ball.State != FoodState.Knockdown && catchHeld && CaughtIngredient == null)
             {
                 CaughtIngredient = ball;
                 ball.Hold();
                 ball.PlaceHeld(HoldPosition(ball.Radius));
-                Feedback("CAUGHT — line up your shot", Cream);
+                Feedback("CAUGHT - line up your shot", Cream);
                 return;
             }
             ball.Launch(BreakoutAim.FromPaddle(ball.Body.position.x - paddle.position.x, paddleWidth * 0.5f, maxBounceAngle));
@@ -391,7 +392,7 @@ namespace SmashBurger
         public void FailOrder(IngredientKind ingredient)
         {
             failedOrders++;
-            Feedback(IngredientInfo.Name(ingredient).ToUpperInvariant() + " order expired — new order!", RawRed);
+            Feedback(IngredientInfo.Name(ingredient).ToUpperInvariant() + " order expired - new order!", RawRed);
         }
 
         private void Update()
@@ -547,14 +548,12 @@ namespace SmashBurger
         private void EnsureStyles()
         {
             if (titleStyle != null) return;
-            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 27, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+            titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 48, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             textStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter };
             smallStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleCenter };
             scoreStyle = new GUIStyle(GUI.skin.label) { fontSize = 24, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
-            screenTitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 56, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
-            screenSubtitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
+            screenTitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 44, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
             cardTitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-            bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, alignment = TextAnchor.UpperLeft, wordWrap = true };
             stepStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.UpperLeft, wordWrap = true };
             controlKeyStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
             controlValueStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleLeft };
@@ -580,21 +579,15 @@ namespace SmashBurger
             GUI.matrix = previous;
         }
 
-        // In-match HUD: score and countdown only; the controls live on the intro screen.
+        // In-match HUD: countdown, score and the feedback message only.
         private void DrawHud(float width, float height)
         {
-            titleStyle.normal.textColor = Cream;
-            GUI.Label(new Rect(32, 13, 420, 42), "SMASH / BURGER", titleStyle);
             scoreStyle.normal.textColor = Gold;
             GUI.Label(new Rect(width - 450, 16, 418, 34), "SCORE  " + finalScore, scoreStyle);
 
             bool flashRed = matchTimeRemaining < 15 && (int)(Time.unscaledTime * 4) % 2 == 0;
             titleStyle.normal.textColor = flashRed ? RawRed : Cream;
-            titleStyle.fontSize = 48;
-            titleStyle.alignment = TextAnchor.MiddleCenter;
             GUI.Label(new Rect(0, 5, width, 60), FormatCountdown(matchTimeRemaining), titleStyle);
-            titleStyle.fontSize = 27;
-            titleStyle.alignment = TextAnchor.MiddleLeft;
 
             textStyle.normal.textColor = Time.time < messageUntil ? messageColor : Cream;
             GUI.Label(new Rect(20, height - 58, width - 40, 30), message, textStyle);
@@ -607,55 +600,41 @@ namespace SmashBurger
             GUI.BeginGroup(new Rect(0, top, width, 820));
 
             screenTitleStyle.normal.textColor = Gold;
-            GUI.Label(new Rect(0, 54, width, 70), "SMASH / BURGER", screenTitleStyle);
-            screenSubtitleStyle.normal.textColor = Cream;
-            GUI.Label(new Rect(0, 124, width, 28), "A break-the-kitchen serving game", screenSubtitleStyle);
+            GUI.Label(new Rect(0, 24, width, 52), "HOW TO PLAY", screenTitleStyle);
 
-            float panelWidth = Mathf.Min(1000, width - 80);
-            float panelX = width * 0.5f - panelWidth * 0.5f;
+            float columnX = width * 0.5f - 380f;
+            const float columnWidth = 760f;
 
-            DrawPanel(new Rect(panelX, 172, panelWidth, 232));
-            cardTitleStyle.normal.textColor = Gold;
-            GUI.Label(new Rect(panelX + 32, 186, 400, 24), "YOUR JOB", cardTitleStyle);
-            bodyStyle.normal.textColor = Cream;
-            GUI.Label(new Rect(panelX + 32, 214, panelWidth - 64, 58),
-                "Deliver each food order to the proper table before its order timer runs out. "
-                + "Fast, correct deliveries score more; expired orders are counted as misses.", bodyStyle);
-
-            float columnWidth = (panelWidth - 80) * 0.5f;
-            stepStyle.normal.textColor = new Color32(203, 219, 220, 255);
-            GUI.Label(new Rect(panelX + 32, 280, columnWidth, 46),
+            stepStyle.normal.textColor = new Color32(224, 202, 178, 255);
+            GUI.Label(new Rect(columnX, 104, columnWidth, 24),
                 "1   Launch the pickle to knock an ingredient off its rack.", stepStyle);
-            GUI.Label(new Rect(panelX + 48 + columnWidth, 280, columnWidth, 46),
+            GUI.Label(new Rect(columnX, 130, columnWidth, 24),
                 "2   Bounce the fallen food off your paddle to cook it.", stepStyle);
-            GUI.Label(new Rect(panelX + 32, 330, columnWidth, 46),
+            GUI.Label(new Rect(columnX, 156, columnWidth, 24),
                 "3   Bank the cooked food into the table showing that item.", stepStyle);
-            GUI.Label(new Rect(panelX + 48 + columnWidth, 330, columnWidth, 46),
+            GUI.Label(new Rect(columnX, 182, columnWidth, 24),
                 "4   Wrong tables bounce it back; missed orders expire.", stepStyle);
-
-            DrawPanel(new Rect(panelX, 420, panelWidth, 244));
-            cardTitleStyle.normal.textColor = Gold;
-            GUI.Label(new Rect(panelX + 32, 434, 400, 24), "CONTROLS", cardTitleStyle);
-
-            float rowY = 470;
-            ControlRow(panelX + 32, rowY, "Move paddle", "Mouse  •  A / D  •  Left / Right arrows", panelWidth - 64);
-            ControlRow(panelX + 32, rowY + 30, "Launch pickle", "Left click  •  Space", panelWidth - 64);
-            ControlRow(panelX + 32, rowY + 60, "Catch food", "Hold right click or Shift, then release to throw", panelWidth - 64);
-            ControlRow(panelX + 32, rowY + 90, "Aim guide", "G toggles the first-bounce preview", panelWidth - 64);
-            ControlRow(panelX + 32, rowY + 120, "Restart match", "R", panelWidth - 64);
-
             smallStyle.alignment = TextAnchor.MiddleLeft;
-            smallStyle.normal.textColor = new Color32(168, 188, 190, 255);
-            GUI.Label(new Rect(panelX + 32, 624, panelWidth - 64, 24),
-                "Cooked food must bounce off the paddle before it can be served.", smallStyle);
+            smallStyle.normal.textColor = new Color32(200, 178, 156, 255);
+            GUI.Label(new Rect(columnX, 212, columnWidth, 22),
+                "Fast, correct deliveries score more; expired orders count as misses.", smallStyle);
+
+            cardTitleStyle.normal.textColor = Gold;
+            GUI.Label(new Rect(columnX, 252, columnWidth, 24), "CONTROLS", cardTitleStyle);
+            float rowY = 280;
+            ControlRow(columnX, rowY, "Move paddle", "Mouse, A / D, Left / Right arrows", columnWidth);
+            ControlRow(columnX, rowY + 26, "Launch pickle", "Left click or Space", columnWidth);
+            ControlRow(columnX, rowY + 52, "Catch food", "Hold right click or Shift, then release to throw", columnWidth);
+            ControlRow(columnX, rowY + 78, "Aim guide", "G toggles the first-bounce preview", columnWidth);
+            ControlRow(columnX, rowY + 104, "Restart match", "R", columnWidth);
+            smallStyle.normal.textColor = new Color32(200, 178, 156, 255);
+            GUI.Label(new Rect(columnX, 444, columnWidth, 22),
+                Mathf.RoundToInt(gameDurationSeconds / 60f) + "-minute match, " + tables.Count
+                + " tables, orders expire after " + Mathf.RoundToInt(tableOrderDuration) + " seconds", smallStyle);
             smallStyle.alignment = TextAnchor.MiddleCenter;
 
             promptStyle.normal.textColor = Green;
-            GUI.Label(new Rect(0, 704, width, 36), "PRESS SPACE, ENTER, OR CLICK TO START", promptStyle);
-            smallStyle.normal.textColor = new Color32(168, 188, 190, 255);
-            GUI.Label(new Rect(0, 750, width, 24),
-                Mathf.RoundToInt(gameDurationSeconds / 60f) + "-minute match  •  " + tables.Count
-                + " tables  •  orders expire after " + Mathf.RoundToInt(tableOrderDuration) + " seconds", smallStyle);
+            GUI.Label(new Rect(0, 712, width, 36), "PRESS SPACE, ENTER, OR CLICK TO START", promptStyle);
             GUI.EndGroup();
         }
 
@@ -666,42 +645,22 @@ namespace SmashBurger
             GUI.BeginGroup(new Rect(0, top, width, 820));
 
             screenTitleStyle.normal.textColor = RawRed;
-            GUI.Label(new Rect(0, 96, width, 74), "GAME OVER", screenTitleStyle);
-            screenSubtitleStyle.normal.textColor = new Color32(203, 219, 220, 255);
-            GUI.Label(new Rect(0, 170, width, 28), "Time's up — the dinner rush is over.", screenSubtitleStyle);
+            GUI.Label(new Rect(0, 24, width, 52), "GAME OVER", screenTitleStyle);
 
-            float panelWidth = Mathf.Min(620, width - 80);
-            float panelX = width * 0.5f - panelWidth * 0.5f;
-            DrawPanel(new Rect(panelX, 222, panelWidth, 178));
-            statLabelStyle.normal.textColor = new Color32(168, 188, 190, 255);
-            GUI.Label(new Rect(panelX, 240, panelWidth, 24), "FINAL SCORE", statLabelStyle);
+            statLabelStyle.normal.textColor = new Color32(200, 178, 156, 255);
+            GUI.Label(new Rect(0, 104, width, 22), "FINAL SCORE", statLabelStyle);
             statValueStyle.normal.textColor = Gold;
-            GUI.Label(new Rect(panelX, 268, panelWidth, 74), finalScore.ToString("N0"), statValueStyle);
-            smallStyle.normal.textColor = Cream;
-            GUI.Label(new Rect(panelX, 350, panelWidth, 24),
-                ordersDelivered + " correct  •  " + failedOrders + " expired  •  " + wrongDeliveries + " wrong table", smallStyle);
+            GUI.Label(new Rect(0, 128, width, 44), finalScore.ToString("N0"), statValueStyle);
 
-            const float statWidth = 190;
-            const float statGap = 28;
-            const float statY = 444;
-            float startX = width * 0.5f - (statWidth * 3 + statGap * 2) * 0.5f;
-            DrawStat(startX, statY, "ORDERS DELIVERED", ordersDelivered);
-            DrawStat(startX + statWidth + statGap, statY, "ORDERS EXPIRED", failedOrders);
-            DrawStat(startX + (statWidth + statGap) * 2, statY, "WRONG TABLE", wrongDeliveries);
+            float columnX = width * 0.5f - 200f;
+            stepStyle.normal.textColor = Cream;
+            GUI.Label(new Rect(columnX, 196, 400, 24), "ORDERS DELIVERED: " + ordersDelivered, stepStyle);
+            GUI.Label(new Rect(columnX, 224, 400, 24), "ORDERS EXPIRED: " + failedOrders, stepStyle);
+            GUI.Label(new Rect(columnX, 252, 400, 24), "WRONG TABLE: " + wrongDeliveries, stepStyle);
 
             promptStyle.normal.textColor = Green;
-            GUI.Label(new Rect(0, 566, width, 36), "PRESS R, SPACE, ENTER, OR CLICK TO PLAY AGAIN", promptStyle);
-            smallStyle.normal.textColor = new Color32(168, 188, 190, 255);
-            GUI.Label(new Rect(0, 614, width, 24), "Fast, correct deliveries earn the biggest tips.", smallStyle);
+            GUI.Label(new Rect(0, 712, width, 36), "PRESS R, SPACE, ENTER, OR CLICK TO PLAY AGAIN", promptStyle);
             GUI.EndGroup();
-        }
-
-        private void DrawStat(float x, float y, string label, int value)
-        {
-            statLabelStyle.normal.textColor = new Color32(168, 188, 190, 255);
-            GUI.Label(new Rect(x, y, 190, 22), label, statLabelStyle);
-            statValueStyle.normal.textColor = Cream;
-            GUI.Label(new Rect(x, y + 22, 190, 42), value.ToString("N0"), statValueStyle);
         }
 
         private void ControlRow(float x, float y, string key, string value, float width)
@@ -714,15 +673,7 @@ namespace SmashBurger
 
         private static void DrawBackdrop(float width, float height)
         {
-            Fill(new Rect(0, 0, width, height), new Color(0.035f, 0.055f, 0.065f, 0.97f));
-            Fill(new Rect(0, 0, width, 4), Gold);
-            Fill(new Rect(0, height - 4, width, 4), Gold);
-        }
-
-        private static void DrawPanel(Rect rect)
-        {
-            Fill(rect, new Color(0.10f, 0.145f, 0.165f, 0.98f));
-            Fill(new Rect(rect.x, rect.y, rect.width, 2), new Color(0.96f, 0.71f, 0.30f, 0.55f));
+            Fill(new Rect(0, 0, width, height), new Color(0.086f, 0.067f, 0.055f, 0.97f));
         }
 
         private static void Fill(Rect rect, Color color)

@@ -25,8 +25,7 @@ namespace SmashBurger
         private const float PlateVisibleDiameter = 0.46f;
         private const float PlateContentPixels = 31f;
 
-        private static readonly Dictionary<IngredientKind, Sprite> sprites =
-            new Dictionary<IngredientKind, Sprite>();
+        private static readonly Dictionary<string, Sprite> loaded = new Dictionary<string, Sprite>();
 
         public static GameObject Build(BurgerBreakout game, Transform parent, IngredientKind kind,
             float diameter, int order)
@@ -74,16 +73,15 @@ namespace SmashBurger
         public static Sprite FoodSprite(IngredientKind kind)
         {
             if (kind == IngredientKind.Pickle) return null;
-            if (sprites.TryGetValue(kind, out Sprite cached)) return cached;
-            Sprite sprite = Load(kind.ToString());
-            sprites[kind] = sprite;
-            return sprite;
+            return Load(kind.ToString());
         }
 
         private static Sprite Load(string name)
         {
+            if (loaded.TryGetValue(name, out Sprite cached)) return cached;
             Sprite sprite = Resources.Load<Sprite>("Food/" + name);
             if (sprite == null) Debug.LogWarning("IngredientArt: missing sprite Resources/Food/" + name + ".png");
+            loaded[name] = sprite;
             return sprite;
         }
 
