@@ -167,7 +167,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b4da0a45df08467fbafec88d94aad9ce, type: 3}
   m_Name:
   m_EditorClassIdentifier:
-  maxActiveIngredients: 3
+  maxActiveIngredients: 6
   maxBounceAngle: 68
   paddleWidth: 2.2
   paddleSpeed: 16

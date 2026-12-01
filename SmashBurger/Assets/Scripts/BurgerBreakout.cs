@@ -15,7 +15,7 @@ namespace SmashBurger
         private static readonly Color Steel = new Color32(47, 65, 71, 255);
 
         [Header("Aiming playtest settings")]
-        [SerializeField, Min(1)] private int maxActiveIngredients = 3;
+        [SerializeField, Min(1)] private int maxActiveIngredients = 6;
         [SerializeField, Range(35, 75)] private float maxBounceAngle = 68;
         [SerializeField, Range(1, 4)] private float paddleWidth = 2.2f;
         [SerializeField, Min(1)] private float paddleSpeed = 16;

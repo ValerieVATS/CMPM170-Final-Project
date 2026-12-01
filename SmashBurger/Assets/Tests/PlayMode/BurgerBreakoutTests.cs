@@ -526,7 +526,11 @@ namespace SmashBurger.Tests
         public void ActiveFoodCapAndResetKeepPlaygroundRepeatable()
         {
             IngredientRack[] racks = Object.FindObjectsByType<IngredientRack>(FindObjectsSortMode.None);
+            Assert.That(game.MaxActiveIngredients, Is.EqualTo(6));
             for (int i = 0; i < game.MaxActiveIngredients; i++) Assert.That(racks[i].TryKnockDown(), Is.True);
+            Assert.That(game.ActiveIngredientCount, Is.EqualTo(6));
+            Assert.That(Object.FindObjectsByType<BreakoutBall>(FindObjectsSortMode.None)
+                .Count(ball => ball.State != FoodState.Knockdown && ball.Body.simulated), Is.EqualTo(6));
             Assert.That(racks[game.MaxActiveIngredients].TryKnockDown(), Is.False);
             game.Restart();
             Assert.That(game.ActiveIngredientCount, Is.Zero);
